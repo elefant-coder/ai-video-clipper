@@ -1,0 +1,52 @@
+"use client";
+
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import type { Job } from "@/lib/api";
+import { getStatusLabel } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+interface ProgressCardProps {
+  job: Job;
+}
+
+export function ProgressCard({ job }: ProgressCardProps) {
+  const isError = job.status === "failed";
+  const isDone = job.status === "completed";
+  const isProcessing = job.status === "processing";
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-6 space-y-6">
+      {/* Status Header */}
+      <div className="flex items-center gap-3">
+        {isError ? (
+          <AlertCircle className="h-6 w-6 text-red-500" />
+        ) : isDone ? (
+          <CheckCircle2 className="h-6 w-6 text-green-500" />
+        ) : (
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        )}
+        <h2
+          className={cn(
+            "text-lg font-semibold",
+            isError && "text-red-500",
+            isDone && "text-green-500"
+          )}
+        >
+          {getStatusLabel(job.status, job.progress)}
+        </h2>
+      </div>
+
+      {/* Progress Text */}
+      {isProcessing && (
+        <p className="text-sm text-muted-foreground">{job.progress}</p>
+      )}
+
+      {/* Error Message */}
+      {isError && job.error && (
+        <div className="rounded-lg bg-red-500/10 p-4">
+          <p className="text-sm text-red-500">{job.error}</p>
+        </div>
+      )}
+    </div>
+  );
+}

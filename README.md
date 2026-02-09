@@ -45,16 +45,54 @@ ai-video-clipper/
 └── docker/           # Docker設定
 ```
 
-## MVP スコープ
-1. YouTube URL入力 → 動画ダウンロード
-2. 文字起こし（Groq Whisper）
-3. テキストベースでハイライト候補抽出
-4. ffmpegで切り出し
-5. 結果表示・ダウンロード
+## MVP スコープ ✅ 完了
+1. ✅ YouTube URL入力 → 動画ダウンロード
+2. ✅ 文字起こし（Groq Whisper）
+3. ✅ テキストベースでハイライト候補抽出（Claude API）
+4. ✅ ffmpegで切り出し（縦型対応）
+5. ✅ 結果表示・ダウンロード
+
+## セットアップ
+
+### 必要なツール
+- Node.js 18+
+- Python 3.11+
+- ffmpeg
+- yt-dlp
+
+### API キーの設定
+```bash
+# backend/.env を作成
+cp backend/.env.example backend/.env
+
+# 以下のキーを設定
+GROQ_API_KEY=your_groq_api_key_here
+ANTHROPIC_API_KEY=your_anthropic_api_key_here
+```
+
+- **Groq API Key**: https://console.groq.com/keys
+- **Anthropic API Key**: https://console.anthropic.com/settings/keys
+
+### 起動方法
+
+**ターミナル1: バックエンド**
+```bash
+cd backend
+source .venv/bin/activate
+PYTHONPATH=.. uvicorn backend.main:app --reload --port 8000
+```
+
+**ターミナル2: フロントエンド**
+```bash
+cd frontend
+npm run dev
+```
+
+**アクセス**: http://localhost:3000
 
 ## 開発ロードマップ
-- [ ] Phase 1: バックエンド基盤（文字起こし + 切り出し）
-- [ ] Phase 2: ハイライト検出ロジック
-- [ ] Phase 3: フロントエンド UI
+- [x] Phase 1: バックエンド基盤（文字起こし + 切り出し）
+- [x] Phase 2: ハイライト検出ロジック
+- [x] Phase 3: フロントエンド UI
 - [ ] Phase 4: 音声・映像分析の統合
 - [ ] Phase 5: 自動字幕・テロップ

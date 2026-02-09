@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.venv/
+
+# Build outputs
+.next/
+dist/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.log
+tmp/

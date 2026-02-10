@@ -36,9 +36,20 @@ export function ProgressCard({ job }: ProgressCardProps) {
         </h2>
       </div>
 
-      {/* Progress Text */}
+      {/* Progress Bar */}
       {isProcessing && (
-        <p className="text-sm text-muted-foreground">{job.progress}</p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{job.progress}</span>
+            <span className="font-medium">{job.percent}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+              style={{ width: `${job.percent}%` }}
+            />
+          </div>
+        </div>
       )}
 
       {/* Error Message */}

@@ -3,7 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 
-from backend.api.routes import router
+from api.routes import router
 
 # .envファイルから環境変数を読み込む
 env_path = Path(__file__).parent / ".env"

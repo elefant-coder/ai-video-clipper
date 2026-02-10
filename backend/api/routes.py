@@ -7,10 +7,10 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from backend.services.clipper import create_clips
-from backend.services.highlight import detect_highlights
-from backend.services.transcription import transcribe_chunks
-from backend.services.youtube import download_video, extract_audio, split_audio
+from services.clipper import create_clip
+from services.highlight import detect_highlights
+from services.transcription import transcribe_chunks
+from services.youtube import download_video, extract_audio, split_audio
 
 router = APIRouter()
 
@@ -24,7 +24,7 @@ OUTPUT_BASE.mkdir(parents=True, exist_ok=True)
 
 class ProcessRequest(BaseModel):
     url: str
-    max_clips: int = 5
+    max_clips: int = 2
     vertical: bool = True
 
 
@@ -32,6 +32,7 @@ class JobStatus(BaseModel):
     job_id: str
     status: str
     progress: str
+    percent: int = 0
     clips: list[dict] = []
     error: str | None = None
 
@@ -59,33 +60,70 @@ def _process_video(job_id: str, url: str, max_clips: int, vertical: bool) -> Non
     job_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        # Step 1: 動画ダウンロード
-        jobs[job_id]["progress"] = "動画をダウンロード中..."
-        video_path = download_video(url, job_dir)
+        # Step 1: 動画取得（ローカルファイル or YouTubeダウンロード）
+        local_path = Path(url)
+        if local_path.is_file():
+            jobs[job_id]["progress"] = "ローカルファイルを読み込み中..."
+            jobs[job_id]["percent"] = 0
+            video_path = local_path
+            jobs[job_id]["percent"] = 10
+        else:
+            jobs[job_id]["progress"] = "動画をダウンロード中..."
+            jobs[job_id]["percent"] = 0
+            video_path = download_video(url, job_dir)
+            jobs[job_id]["percent"] = 10
 
         # Step 2: 音声抽出
         jobs[job_id]["progress"] = "音声を抽出中..."
         audio_path = extract_audio(video_path, job_dir)
+        jobs[job_id]["percent"] = 15
 
         # Step 3: 音声分割（25MB制限対応）
         jobs[job_id]["progress"] = "音声を分割中..."
         chunks = split_audio(audio_path)
+        jobs[job_id]["percent"] = 20
 
         # Step 4: 文字起こし
         jobs[job_id]["progress"] = "文字起こし中..."
         segments = transcribe_chunks(chunks, groq_key)
+        jobs[job_id]["percent"] = 45
 
         # Step 5: ハイライト検出
         jobs[job_id]["progress"] = "ハイライトを検出中..."
         highlights = detect_highlights(segments, anthropic_key, max_clips)
+        jobs[job_id]["percent"] = 60
 
-        # Step 6: 切り抜き生成
-        jobs[job_id]["progress"] = "切り抜きを生成中..."
+        # Step 6: 切り抜き生成（字幕付き・1クリップずつ）
         clips_dir = job_dir / "clips"
-        clips = create_clips(video_path, highlights, clips_dir, vertical)
+        clips_dir.mkdir(parents=True, exist_ok=True)
+        total_clips = len(highlights)
+        clips: list[dict] = []
+
+        for i, highlight in enumerate(highlights):
+            jobs[job_id]["progress"] = f"切り抜きを生成中... ({i + 1}/{total_clips})"
+            jobs[job_id]["percent"] = 60 + int((i / max(total_clips, 1)) * 40)
+
+            output_path = clips_dir / f"clip_{i:02d}.mp4"
+            create_clip(
+                video_path=video_path,
+                start=highlight["start"],
+                end=highlight["end"],
+                output_path=output_path,
+                vertical=vertical,
+                title=highlight.get("title"),
+                segments=segments,
+            )
+            clips.append({
+                "file": str(output_path),
+                "title": highlight.get("title", f"Clip {i + 1}"),
+                "reason": highlight.get("reason", ""),
+                "start": highlight["start"],
+                "end": highlight["end"],
+            })
 
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["progress"] = "完了"
+        jobs[job_id]["percent"] = 100
         jobs[job_id]["clips"] = clips
 
     except Exception as e:
@@ -106,6 +144,7 @@ async def process_video(
     jobs[job_id] = {
         "status": "processing",
         "progress": "ジョブを開始しています...",
+        "percent": 0,
         "clips": [],
         "error": None,
     }
@@ -118,6 +157,7 @@ async def process_video(
         job_id=job_id,
         status="processing",
         progress="ジョブを開始しています...",
+        percent=0,
     )
 
 
@@ -132,6 +172,7 @@ async def get_status(job_id: str) -> JobStatus:
         job_id=job_id,
         status=job["status"],
         progress=job["progress"],
+        percent=job.get("percent", 0),
         clips=job["clips"],
         error=job["error"],
     )

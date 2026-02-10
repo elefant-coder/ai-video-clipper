@@ -12,9 +12,12 @@ export function UrlInput() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const isValidUrl = (value: string): boolean => {
-    return /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/.test(
-      value
+  const isValid = (value: string): boolean => {
+    const trimmed = value.trim();
+    // YouTube URL or local file path
+    return (
+      /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/.test(trimmed) ||
+      trimmed.startsWith("/")
     );
   };
 
@@ -23,11 +26,11 @@ export function UrlInput() {
     setError("");
 
     if (!url.trim()) {
-      setError("URLを入力してください");
+      setError("URLまたはファイルパスを入力してください");
       return;
     }
-    if (!isValidUrl(url)) {
-      setError("有効なYouTube URLを入力してください");
+    if (!isValid(url)) {
+      setError("YouTube URLまたはローカルファイルパスを入力してください");
       return;
     }
 
@@ -45,13 +48,13 @@ export function UrlInput() {
     <form onSubmit={handleSubmit} className="w-full space-y-4">
       <div className="relative">
         <input
-          type="url"
+          type="text"
           value={url}
           onChange={(e) => {
             setUrl(e.target.value);
             setError("");
           }}
-          placeholder="https://www.youtube.com/watch?v=..."
+          placeholder="YouTube URL or /path/to/video.mp4"
           disabled={loading}
           className={cn(
             "w-full rounded-xl border bg-card px-4 py-4 text-base text-card-foreground",

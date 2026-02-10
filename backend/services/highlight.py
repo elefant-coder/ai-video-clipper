@@ -13,7 +13,7 @@ def detect_highlights(
     client = anthropic.Anthropic(api_key=api_key)
 
     message = client.messages.create(
-        model="claude-sonnet-4-5-20250514",
+        model="claude-sonnet-4-5-20250929",
         max_tokens=2048,
         messages=[
             {
@@ -27,7 +27,7 @@ def detect_highlights(
 - 議論が白熱している部分
 - 笑いが起きそうな部分
 
-各区間は15秒〜60秒程度が理想です。
+各区間は15秒〜90秒にしてください。絶対に90秒（1分30秒）を超えないこと。
 
 以下のJSON形式で返してください（JSON以外のテキストは不要）:
 [
@@ -46,7 +46,19 @@ def detect_highlights(
     )
 
     response_text = message.content[0].text
-    return _parse_highlights(response_text)
+    highlights = _parse_highlights(response_text)
+    return _enforce_max_duration(highlights, max_seconds=90)
+
+
+def _enforce_max_duration(
+    highlights: list[dict], max_seconds: int = 90
+) -> list[dict]:
+    """各ハイライトの長さを max_seconds 以内に強制カットする。"""
+    for h in highlights:
+        duration = h["end"] - h["start"]
+        if duration > max_seconds:
+            h["end"] = h["start"] + max_seconds
+    return highlights
 
 
 def _format_transcript(segments: list[dict]) -> str:

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Download, Clock, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
-import { getJob, getClipDownloadUrl, getStatusLabel, type Job } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { Download, Clock, AlertCircle, Loader2 } from "lucide-react";
+import { getJob, getClipDownloadUrl, type Job } from "@/lib/api";
+import { ProgressCard } from "@/components/progress-card";
 
 export default function JobPage() {
   const params = useParams();
@@ -60,43 +60,12 @@ export default function JobPage() {
     );
   }
 
-  const isProcessing = job.status === "processing";
   const isCompleted = job.status === "completed";
-  const isFailed = job.status === "failed";
 
   return (
     <div className="space-y-8">
       {/* Status Card */}
-      <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-        <div className="flex items-center gap-3">
-          {isFailed ? (
-            <AlertCircle className="h-6 w-6 text-red-500" />
-          ) : isCompleted ? (
-            <CheckCircle2 className="h-6 w-6 text-green-500" />
-          ) : (
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          )}
-          <h2
-            className={cn(
-              "text-lg font-semibold",
-              isFailed && "text-red-500",
-              isCompleted && "text-green-500"
-            )}
-          >
-            {getStatusLabel(job.status, job.progress)}
-          </h2>
-        </div>
-
-        {isFailed && job.error && (
-          <div className="rounded-lg bg-red-500/10 p-4">
-            <p className="text-sm text-red-500">{job.error}</p>
-          </div>
-        )}
-
-        {isProcessing && (
-          <p className="text-sm text-muted-foreground">{job.progress}</p>
-        )}
-      </div>
+      <ProgressCard job={job} />
 
       {/* Clips */}
       {isCompleted && job.clips.length > 0 && (

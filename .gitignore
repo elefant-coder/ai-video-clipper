@@ -23,3 +23,9 @@ Thumbs.db
 # Temp
 *.log
 tmp/
+
+# Fonts (auto-downloaded at runtime)
+backend/fonts/
+
+# Claude Code
+.claude/

@@ -4,6 +4,7 @@ export interface Job {
   job_id: string;
   status: "processing" | "completed" | "failed";
   progress: string;
+  percent: number;
   clips: Clip[];
   error?: string | null;
 }

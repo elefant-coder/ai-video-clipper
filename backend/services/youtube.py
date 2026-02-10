@@ -9,18 +9,22 @@ def download_video(url: str, output_dir: Path) -> Path:
     """YouTube動画をダウンロードし、動画ファイルのパスを返す。"""
     output_template = str(output_dir / "%(id)s.%(ext)s")
     ydl_opts = {
-        "format": "best[ext=mp4]/best",
+        "format": "bv*+ba/b",
         "outtmpl": output_template,
         "quiet": True,
         "no_warnings": True,
+        "merge_output_format": "mp4",
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         video_id = info["id"]
-        ext = info.get("ext", "mp4")
 
-    return output_dir / f"{video_id}.{ext}"
+    video_path = output_dir / f"{video_id}.mp4"
+    if not video_path.exists() or video_path.stat().st_size == 0:
+        raise RuntimeError(f"ダウンロードに失敗しました: {video_path}")
+
+    return video_path
 
 
 def extract_audio(video_path: Path, output_dir: Path) -> Path:
